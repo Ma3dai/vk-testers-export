@@ -1,10 +1,13 @@
 // ==UserScript==
 // @name         VK Testers — выгрузка моих отчётов в Excel
 // @namespace    vk-testers-export
-// @version      1.0.0
+// @version      1.0.1
 // @description  Кнопка на странице «Мои отчёты» VK Testers: ID, продукт, заголовок, тип, приоритет, статус, даты, выплата и дата выплаты — в Excel (XLSX) и CSV. Только чтение через обычные страницы отчётов.
 // @match        https://vk.ru/*
 // @match        https://vk.com/*
+// @homepageURL  https://github.com/Ma3dai/vk-testers-export
+// @downloadURL  https://github.com/Ma3dai/vk-testers-export/raw/main/vk-testers-export.user.js
+// @updateURL    https://github.com/Ma3dai/vk-testers-export/raw/main/vk-testers-export.user.js
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==

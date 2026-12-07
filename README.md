@@ -12,7 +12,7 @@ Userscript для [VK Testers](https://vk.com/bugs): на странице «М�
 ## Установка
 
 1. Поставьте расширение [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Firefox, Edge, Яндекс Браузер).
-2. Откройте файл `vk-testers-export.user.js` (кнопка Raw на GitHub). Tampermonkey предложит установить скрипт — «Установить».
+2. Откройте ссылку **[установить скрипт](https://github.com/Ma3dai/vk-testers-export/raw/main/vk-testers-export.user.js)** — Tampermonkey предложит «Установить». Обновления он будет подтягивать сам.
 3. В Chrome 138+ для Tampermonkey нужно включить «Разрешить пользовательские скрипты» в настройках расширения (`chrome://extensions` → Tampermonkey → «Сведения»).
 
 ## Как пользоваться
