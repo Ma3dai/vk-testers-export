@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VK Testers — выгрузка моих отчётов в Excel
 // @namespace    vk-testers-export
-// @version      1.0.1
+// @version      1.0.2
 // @description  Кнопка на странице «Мои отчёты» VK Testers: ID, продукт, заголовок, тип, приоритет, статус, даты, выплата и дата выплаты — в Excel (XLSX) и CSV. Только чтение через обычные страницы отчётов.
 // @match        https://vk.ru/*
 // @match        https://vk.com/*
@@ -14,7 +14,7 @@
 
 /*
  * Как работает
- *  - На странице «Мои отчёты» (/bugs?act=my) справа внизу появляется панель «Выгрузить в Excel».
+ *  - На странице «Мои отчёты» (/bugs?act=my) над списком справа, в строке «Найдено N отчётов», появляются кнопки «Выгрузить в Excel» и «CSV».
  *  - По нажатию открывается одно небольшое окно. В нём скрипт открывает список «Мои отчёты»,
  *    нажимает «Показать ещё», затем по очереди открывает страницы ваших отчётов и читает текст
  *    («Текущий статус», «Приоритет», «Оплачен … руб.»). Окно можно свернуть, закрывать нельзя.
@@ -336,26 +336,43 @@
 
   // ------------------------------------------------------------ панель
   let panel, btn, csvBtn, info, running = false, stopFlag = false;
-  function say(msg) { if (info) info.textContent = msg; }
+  function say(msg) { if (info) { info.textContent = msg; info.title = msg; } }
+
+  // Панель встраивается справа в строку «Найдено N отчётов» над списком — ничего не перекрывает.
+  // Если такой строки нет (вёрстка поменялась), панель висит сверху справа под шапкой VK.
+  const PANEL_INLINE = 'float:right;margin:-6px 12px 0 12px;display:flex;font-weight:400;align-items:center;gap:8px;font:13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#000';
+  const PANEL_FIXED = 'position:fixed;right:20px;top:64px;z-index:10000;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d3d9de;border-radius:10px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.12);font:13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#000';
+  const findAnchor = () => document.querySelector('.bt_reports_found') ||
+    [...document.querySelectorAll('h1,h2,h3,h4')].find((e) => /^Найдено\s+\d+\s+отч/.test((e.firstChild && e.firstChild.textContent || '').trim()));
+
+  function placePanel() {
+    const a = findAnchor();
+    if (a) {
+      panel.style.cssText = PANEL_INLINE; panel.dataset.mode = 'inline';
+      if (panel.parentElement !== a) a.appendChild(panel);   // внутрь строки, левее значка сортировки
+    } else if (!panel.isConnected) {
+      panel.style.cssText = PANEL_FIXED; panel.dataset.mode = 'fixed';
+      document.body.appendChild(panel);
+    }
+  }
 
   function makePanel() {
     panel = document.createElement('div');
     panel.id = 'vk-testers-export';
-    panel.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:10000;background:#fff;border:1px solid #d3d9de;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.12);font:13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#000;max-width:320px';
+    info = document.createElement('span');
+    info.style.cssText = 'color:#626d7a;font-size:12px;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
     btn = document.createElement('button');
     btn.textContent = 'Выгрузить в Excel';
-    btn.title = 'Shift + клик — перечитать все страницы отчётов';
-    btn.style.cssText = 'background:#0077ff;color:#fff;border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer';
+    btn.title = 'Откроется отдельное окно, его можно свернуть. Shift + клик — перечитать все страницы отчётов';
+    btn.style.cssText = 'background:#0077ff;color:#fff;border:0;border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap';
     csvBtn = document.createElement('button');
     csvBtn.textContent = 'CSV';
     csvBtn.title = 'Выгрузить CSV из последнего прохода';
-    csvBtn.style.cssText = 'margin-left:8px;background:#f0f2f5;color:#000;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer';
-    info = document.createElement('div');
-    info.style.cssText = 'margin-top:6px;color:#626d7a;font-size:12px';
+    csvBtn.style.cssText = 'background:#f0f2f5;color:#000;border:0;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer';
     const c = loadCache();
-    info.textContent = c._at ? `Последняя выгрузка: ${isoDate(new Date(c._at))}` : 'Откроется отдельное окно, его можно свернуть.';
-    panel.append(btn, csvBtn, info);
-    document.body.appendChild(panel);
+    info.textContent = c._at ? `Последняя выгрузка: ${isoDate(new Date(c._at))}` : '';
+    panel.append(info, btn, csvBtn);
+    placePanel();
     btn.addEventListener('click', (e) => (running ? (stopFlag = true, say('Останавливаю…')) : run(e.shiftKey)));
     csvBtn.addEventListener('click', () => {
       const cache = loadCache();
@@ -416,7 +433,8 @@
   setInterval(() => {
     if (window.name === 'vk-testers-export') return;
     const want = isMyReports();
-    if (want && !document.getElementById('vk-testers-export')) makePanel();
+    if (want && !panel) makePanel();
+    else if (want && (!panel.isConnected || panel.dataset.mode === 'fixed' || panel.parentElement !== findAnchor())) placePanel();
     if (!want && panel && panel.isConnected && !running) panel.remove();
   }, 1000);
 })();
